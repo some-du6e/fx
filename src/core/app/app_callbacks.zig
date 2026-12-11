@@ -453,6 +453,7 @@ pub fn Bindings(comptime App: type) type {
                 .push_system_notice = agentPushSystemNotice,
                 .push_hook_notice = agentPushHookNotice,
                 .push_interactive_notice = agentPushInteractiveNotice,
+                .context_limit_notices = appOf(App, agent).context_limit_notices,
                 .push_context_notice = agentPushContextNotice,
                 .push_session_notice = agentPushSessionNotice,
                 .push_route_recovery_status = agentPushRouteRecoveryStatus,

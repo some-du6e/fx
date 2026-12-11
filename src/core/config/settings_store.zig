@@ -115,6 +115,7 @@ pub const UserSettingsPatch = struct {
     ultrafast_mode: ?bool = null,
     slash_menu_categories: ?bool = null,
     collapse_tool_calls: ?bool = null,
+    context_limit_notices: ?bool = null,
     update_channel: ?update_target.Channel = null,
     prompt_history_enabled: ?bool = null,
     statusline_item: ?StatuslineItemPatch = null,
@@ -170,6 +171,7 @@ pub const UserSettingsPatch = struct {
             self.ultrafast_mode == null and
             self.slash_menu_categories == null and
             self.collapse_tool_calls == null and
+            self.context_limit_notices == null and
             self.update_channel == null and
             self.prompt_history_enabled == null and
             self.statusline_item == null and
@@ -311,6 +313,7 @@ const UserPreferenceField = enum(u4) {
     ultrafast_mode,
     slash_menu_categories,
     collapse_tool_calls,
+    context_limit_notices,
     update_channel,
     prompt_history_enabled,
     statusline_context,
@@ -330,6 +333,7 @@ const UserPreferenceField = enum(u4) {
             .ultrafast_mode => "settings.json.preference-migration.ultrafast_mode.json",
             .slash_menu_categories => "settings.json.preference-migration.slash_menu_categories.json",
             .collapse_tool_calls => "settings.json.preference-migration.collapse_tool_calls.json",
+            .context_limit_notices => "settings.json.preference-migration.context_limit_notices.json",
             .update_channel => "settings.json.preference-migration.update_channel.json",
             .prompt_history_enabled => "settings.json.preference-migration.prompt_history_enabled.json",
             .statusline_context => "settings.json.preference-migration.statusline_context.json",
@@ -347,6 +351,7 @@ const user_preference_fields = [_]UserPreferenceField{
     .ultrafast_mode,
     .slash_menu_categories,
     .collapse_tool_calls,
+    .context_limit_notices,
     .update_channel,
     .prompt_history_enabled,
     .statusline_context,
@@ -1457,6 +1462,7 @@ fn applyUserPatchToRoot(
     }
     if (patch.slash_menu_categories) |value| application.changed = try putBool(arena, &root.object, "slash_menu_categories", value) or application.changed;
     if (patch.collapse_tool_calls) |value| application.changed = try putBool(arena, &root.object, "collapse_tool_calls", value) or application.changed;
+    if (patch.context_limit_notices) |value| application.changed = try putBool(arena, &root.object, "context_limit_notices", value) or application.changed;
     if (patch.update_channel) |value| application.changed = try putString(arena, &root.object, "update_channel", value.label()) or application.changed;
     if (patch.session_titles) |value| application.changed = try putBool(arena, &root.object, "session_titles", value) or application.changed;
 
@@ -1725,6 +1731,13 @@ fn cleanupLegacyWorkspacePreferences(
         );
         removeLegacyLeaf(
             &entry.value_ptr.object,
+            "context_limit_notices",
+            .context_limit_notices,
+            patch.context_limit_notices != null,
+            application,
+        );
+        removeLegacyLeaf(
+            &entry.value_ptr.object,
             "update_channel",
             .update_channel,
             patch.update_channel != null,
@@ -1789,7 +1802,7 @@ fn cleanupLegacyWorkspacePreferences(
 /// The settings paths a patch writes whose workspace copies go too, beyond the
 /// `/settings` cleanup above. `sound` copies go only for `fx config`: `/sound`
 /// keeps a workspace's sound, and its notice says that value wins there.
-fn configWrittenPaths(patch: UserSettingsPatch) [17]?[]const u8 {
+fn configWrittenPaths(patch: UserSettingsPatch) [18]?[]const u8 {
     const fx_config = patch.from_fx_config;
     return .{
         if (fx_config and patch.notification_turn_end != null) "sound.turn_end" else null,
@@ -1805,6 +1818,7 @@ fn configWrittenPaths(patch: UserSettingsPatch) [17]?[]const u8 {
         if (patch.auto_compact_percent != null) "auto_compact_percent" else null,
         if (patch.provider_strict != null) "provider_strict" else null,
         if (patch.context != null) "context" else null,
+        if (patch.context_limit_notices != null) "context_limit_notices" else null,
         if (patch.cache_warming != null) "cache_warming" else null,
         if (patch.rex_session_rename != null) "rex_session_rename" else null,
         if (patch.message_background != null) "message_background" else null,
@@ -2531,7 +2545,7 @@ fn validateKnownSettingsObject(
     if (object.get("provider_order")) |value| {
         if (!provider_order.checkJson(value)) return error.InvalidSettingsFormat;
     }
-    inline for (&.{ "context", "fast_mode", "ultrafast_mode", "auto_upgrade", "rex_resume_rule", "slash_menu_categories", "yolo_acknowledged", "provider_strict" }) |key| {
+    inline for (&.{ "context", "context_limit_notices", "fast_mode", "ultrafast_mode", "auto_upgrade", "rex_resume_rule", "slash_menu_categories", "yolo_acknowledged", "provider_strict" }) |key| {
         if (object.get(key)) |value| {
             if (value != .bool) return error.InvalidSettingsFormat;
         }

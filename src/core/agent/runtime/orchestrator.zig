@@ -8597,7 +8597,7 @@ fn prepareSkillCatalog(
     // With toolbox the catalog's text isn't sent, so its shortening isn't
     // news; the menu counts what it leaves out.
     if (!toolbox.isAdvertised(config.advertised_tool_names)) {
-        if (section.notice) |notice| try deps.pushContextNotice(notice);
+        if (section.notice) |notice| try deps.pushSkillCatalogNotice(notice);
     }
     if (section.diagnostic_notice) |notice| try deps.pushContextNotice(notice);
     return section;
@@ -8638,7 +8638,7 @@ fn toolboxMenu(
     if (descriptions_limited > 0) {
         var notice: std.Io.Writer.Allocating = .init(arena);
         skill_runtime.writeDescriptionsShortened(&notice.writer, descriptions_limited, config.context_limits) catch return error.OutOfMemory;
-        try deps.pushContextNotice(notice.written());
+        try deps.pushSkillCatalogNotice(notice.written());
     }
     // Sorted here, so the menu never depends on the order a host lists them.
     const servers = try arena.dupe([]const u8, config.toolbox_mcp_servers);

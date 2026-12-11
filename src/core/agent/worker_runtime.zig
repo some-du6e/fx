@@ -198,6 +198,7 @@ const outside_turn_settings = [_]OutsideSetting{
     .{ .field = "fast_mode_source", .reason = "where fast mode came from, for saving preferences" },
     .{ .field = "slash_menu_categories", .reason = "a terminal preference" },
     .{ .field = "collapse_tool_calls", .reason = "a terminal preference" },
+    .{ .field = "context_limit_notices", .reason = "a terminal preference; AgentRuntimeDeps holds the resolved choice for each run" },
     .{ .field = "auto_upgrade", .reason = "an update preference" },
     .{ .field = "rex_resume_rule", .reason = "a terminal preference" },
     .{ .field = "update_channel", .reason = "an update preference" },

@@ -2630,6 +2630,7 @@ pub fn settingsCatalogSnapshotFrom(app: anytype, screen_capabilities: ?model_cap
     if (comptime @hasField(App, "shell") and @hasField(@TypeOf(app.shell), "collapse_tool_calls")) {
         snapshot.collapse_tool_calls = app.shell.collapse_tool_calls;
     }
+    if (comptime @hasField(App, "context_limit_notices")) snapshot.context_limit_notices = app.context_limit_notices;
     snapshot.message_background = ui_render.messageBackgroundEnabled();
     if (comptime @hasField(App, "statusline_context")) snapshot.statusline_context = app.statusline_context;
     if (comptime @hasField(App, "statusline_session")) snapshot.statusline_session = app.statusline_session;
@@ -2711,6 +2712,11 @@ pub fn applySettingsCatalogChange(app: anytype, change: settings_catalog.Change)
             if (enabled != app.shell.collapse_tool_calls and try holdOnOffSetting(app, change.setting, enabled)) return;
             try applyCollapseToolCallsNow(app, enabled);
         },
+        .context_limit_notices => {
+            const enabled = parseOnOff(change.value) orelse return error.InvalidSettingsCatalogValue;
+            if (enabled != app.context_limit_notices and try holdOnOffSetting(app, change.setting, enabled)) return;
+            try applyContextLimitNoticesNow(app, enabled);
+        },
         .message_background => {
             const enabled = parseOnOff(change.value) orelse return error.InvalidSettingsCatalogValue;
             if (enabled != ui_render.messageBackgroundEnabled() and try holdOnOffSetting(app, change.setting, enabled)) return;
@@ -2784,6 +2790,12 @@ fn applyCollapseToolCallsNow(app: anytype, enabled: bool) !void {
         app.shell.render_requests.request(.transcript);
     }
     try persistUserPreferences(app, "collapse tool calls", .{ .collapse_tool_calls = enabled }, runtime_changed);
+}
+
+fn applyContextLimitNoticesNow(app: anytype, enabled: bool) !void {
+    const runtime_changed = enabled != app.context_limit_notices;
+    if (runtime_changed) app.context_limit_notices = enabled;
+    try persistUserPreferences(app, "context limit notices", .{ .context_limit_notices = enabled }, runtime_changed);
 }
 
 fn applyMessageBackgroundNow(app: anytype, enabled: bool) !void {
@@ -2873,6 +2885,7 @@ fn applySettingFromGate(app: anytype, change: setting_change.SettingChange) !voi
         ),
         .sound_level => try applySoundLevelNow(app, parseSoundLevel(change.value) orelse return error.InvalidSettingsCatalogValue),
         .collapse_tool_calls => try applyCollapseToolCallsNow(app, try onOffValue(change.value)),
+        .context_limit_notices => try applyContextLimitNoticesNow(app, try onOffValue(change.value)),
         .message_background => try applyMessageBackgroundNow(app, try onOffValue(change.value)),
         .slash_menu_categories => try applySlashMenuCategoriesNow(app, try onOffValue(change.value)),
         .session_titles => try applySessionTitlesNow(app, try onOffValue(change.value)),

@@ -464,6 +464,7 @@ pub const AgentRuntimeDeps = struct {
     push_interactive_notice: ?*const fn (ctx: *anyopaque, notice: types.SemanticNotice) anyerror!void = null,
     /// Source-limit notices use a session-scoped deduplicating path when the
     /// host provides one; ordinary system notices remain unaffected.
+    context_limit_notices: bool = true,
     push_context_notice: ?*const fn (ctx: *anyopaque, text: []const u8) anyerror!void = null,
     /// Shows a hook's notice with its tone, under topic `hooks`. Null: the notice goes to `push_system_notice`.
     push_hook_notice: ?*const fn (ctx: *anyopaque, tone: HookNoticeTone, text: []const u8) anyerror!void = null,
@@ -543,6 +544,10 @@ pub const AgentRuntimeDeps = struct {
     pub fn pushHookNotice(self: *const AgentRuntimeDeps, tone: HookNoticeTone, text: []const u8) !void {
         if (self.push_hook_notice) |push| return push(self.ctx, tone, text);
         return self.push_system_notice(self.ctx, text);
+    }
+
+    pub fn pushSkillCatalogNotice(self: *const AgentRuntimeDeps, text: []const u8) !void {
+        if (self.context_limit_notices) try self.pushContextNotice(text);
     }
 
     pub fn pushContextNotice(self: *const AgentRuntimeDeps, text: []const u8) !void {
