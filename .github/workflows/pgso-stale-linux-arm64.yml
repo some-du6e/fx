@@ -7,6 +7,8 @@ name: Stale-profile PGSO check
 # release qualification; scripts/pgso/stale.py says what it checks. Every two
 # hours it checks main's newest commit, unless it already checked that commit.
 on:
+  push:
+    branches: [fazxes/stale-fidelity-proof]
   schedule:
     - cron: "17 */2 * * *"
   pull_request:
@@ -83,7 +85,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          night=$(python3 -m scripts.pgso.stale find-profile --repo "$GITHUB_REPOSITORY" --target aarch64-linux)
+          night='{"run_id": 48697856974, "artifact": "pgso-linux-arm64-candidate-35c4d357469d4a47ff74ab8fe1da6a98e57a4b77-attempt-1"}'
           printf '%s\n' "$night"
           printf 'run-id=%s\n' "$(jq -r .run_id <<<"$night")" >> "$GITHUB_OUTPUT"
           printf 'artifact=%s\n' "$(jq -r .artifact <<<"$night")" >> "$GITHUB_OUTPUT"
@@ -102,6 +104,9 @@ jobs:
             --output-dir "$RUNNER_TEMP/fx-pgso-stale" \
             --llvm-bin "${{ steps.setup.outputs.llvm-bin }}" \
             --target aarch64-linux
+
+      - name: Compare with the night's own candidate
+        run: python3 -m scripts.pgso.stale fidelity --stale-manifest "$RUNNER_TEMP/fx-pgso-stale/manifest.json" --night-dir "$RUNNER_TEMP/fx-pgso-night"
 
       - name: Smoke test the candidate
         run: scripts/smoke-binary.sh "$RUNNER_TEMP/fx-pgso-stale/candidate/fx"
