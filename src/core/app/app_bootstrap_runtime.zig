@@ -646,6 +646,7 @@ pub fn Runtime(comptime App: type) type {
                 }
             }
             if (comptime @hasField(App, "context_limits")) app.context_limits = startup.context_limits;
+            if (comptime @hasField(App, "context_limit_notices")) app.context_limit_notices = startup.context_limit_notices;
             if (comptime @hasField(App, "tool_placement")) {
                 app.tool_placement = startup.tool_placement;
                 app.toolbox_behind = config_runtime.tool_placement.behindToolbox(startup.tool_placement, &.{});

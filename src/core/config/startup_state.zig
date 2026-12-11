@@ -91,6 +91,7 @@ pub const StartupState = struct {
     max_tool_result_bytes: usize = tool_result_limits.default_max_tool_result_bytes,
     auto_compact_percent: u8 = compactor.default_percent,
     context_limits: config_runtime.context_limits.Values = .{},
+    context_limit_notices: bool = true,
     /// Where built-in tools are offered, from the settings files; a host
     /// applies `--tool-placement` over it.
     tool_placement: config_runtime.tool_placement.Overrides = .{},
@@ -947,6 +948,7 @@ pub fn resolveSettings(alloc: Allocator, state: *StartupState, detailed: *const 
     state.max_tool_result_bytes = tool_result_limits.resolveMaxToolResultBytes(settings.max_tool_result_bytes, tool_result_limits.default_max_tool_result_bytes);
     state.auto_compact_percent = config_runtime.resolveAutoCompactPercent(settings.auto_compact_percent);
     state.context_limits = config_runtime.resolveContextLimits(settings, &.{});
+    state.context_limit_notices = settings.context_limit_notices orelse true;
     state.tool_placement = settings.tool_placement;
     state.context_enabled = settings.context orelse true;
     const fast_mode = resolveStartupFastMode(

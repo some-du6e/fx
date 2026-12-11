@@ -845,6 +845,7 @@ const App = struct {
     file_index: file_index_mod.FileIndex = .{},
     context_enabled: bool = true,
     context_limits: config_runtime.context_limits.Values = .{},
+    context_limit_notices: bool = true,
     /// Where built-in tools are offered, from the settings files.
     tool_placement: config_runtime.tool_placement.Overrides = .{},
     /// The built-in tools offered through toolbox, fixed for the process, so

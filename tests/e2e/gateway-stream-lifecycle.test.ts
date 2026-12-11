@@ -2528,6 +2528,39 @@ describe("gateway stream lifecycle", () => {
       expect(negated.code).toBe(0);
       expect(negatedJson.output).toContain("CONTEXT_LIMIT_ASK_COMPLETE");
       expect(gateway.requestCount()).toBe(3);
+      const quiet = await runFx(
+        [
+          "ask",
+          "--json",
+          "--auto",
+          "--no-save",
+          "--config",
+          "context_limit_notices=false",
+          "$oversized-context apply the explicitly invoked skill.",
+        ],
+        {
+          cwd: root.workspace,
+          env: {
+            ...fixtureEnv(root, gateway, tracePath),
+            FX_AUTO_UPGRADE: "0",
+            FX_MODEL: "anthropic/claude-sonnet-4.6",
+          },
+          timeoutMs: 30_000,
+        },
+      );
+      const quietJson = parseAskJson(quiet.stdout);
+      const quietPrompt = promptText(gateway.requests[3]!.body);
+      expect(quiet.code).toBe(0);
+      expect(quietJson.output).toContain("CONTEXT_LIMIT_ASK_COMPLETE");
+      expect(quiet.stderr).not.toContain("skill descriptions shortened");
+      expect(quiet.stderr).toContain("project instruction file");
+      expect(quiet.stderr).toContain('name="skill_chunk_bytes" action="blocked"');
+      expect(quiet.stdout).not.toContain("skill descriptions shortened");
+      expect(quietPrompt).toContain("PROJECT_FIRST_LINE");
+      expect(quietPrompt).not.toContain("PROJECT_TAIL_SENTINEL");
+      expect(quietPrompt).not.toContain("<skill_content");
+      expect(gateway.requestCount()).toBe(4);
+
       const negatedPrompt = promptText(gateway.requests[2]!.body);
       expect(negatedPrompt).not.toContain(
         "<skill_content name=\"oversized-context\"",
