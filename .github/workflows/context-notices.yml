@@ -1,0 +1,23 @@
+name: Context notices
+on:
+  workflow_dispatch:
+  push:
+    branches: [allow-hiding-context-limit-notices]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-zig
+        with:
+          version: '0.17.1'
+          cache-key: context-notices
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.2'
+      - run: zig build
+      - run: bun test tests/e2e/gateway-stream-lifecycle.test.ts -t 'source context limits reach ask'
+      - run: zig build test
