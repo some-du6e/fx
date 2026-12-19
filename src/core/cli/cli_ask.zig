@@ -820,6 +820,7 @@ const AskContext = struct {
     turn_settings: worker_runtime.AgentTurnSettings = .{},
     agent_step_limit: usize = 0,
     context_limits: config_runtime.context_limits.Values = .{},
+    context_limit_notices: bool = true,
     /// The built-in tools offered through toolbox, fixed for the run.
     toolbox_behind: config_runtime.tool_placement.Behind = config_runtime.tool_placement.behindToolbox(.{}, &.{}),
     /// Owned slug of the provider that served the latest gateway request this
@@ -2333,6 +2334,7 @@ fn runPromptInternal(alloc: Allocator, prompt: []const u8, permission_override: 
     ctx.requested_resume = options.resume_target;
     ctx.agent_step_limit = startup.agent_step_limit;
     ctx.context_limits = startup.context_limits;
+    ctx.context_limit_notices = startup.context_limit_notices;
     ctx.context_limits.applyCommandLine(cfg.context_limit_overrides);
     ctx.toolbox_behind = config_runtime.tool_placement.behindToolbox(startup.tool_placement, cfg.tool_placement_overrides);
     ctx.turn_settings = worker_runtime.AgentTurnSettings.fromStartup(&startup);
@@ -3132,6 +3134,7 @@ fn agentRuntimeDeps(ctx: *AskContext) agent_runtime.AgentRuntimeDeps {
         .push_diff_block = pushDiffBlock,
         .push_system_notice = pushSystemNotice,
         .push_hook_notice = pushHookNotice,
+        .context_limit_notices = ctx.context_limit_notices,
         .push_context_notice = pushContextNotice,
         .push_session_notice = pushSessionNotice,
         .push_route_recovery_status = pushRouteRecoveryStatus,

@@ -3812,20 +3812,28 @@ pub fn buildSkillPrompt(
     };
     section.locations.skills = skills;
     section.locations.diagnostics = diagnostics;
-    {
-        errdefer section.deinit(alloc);
-        if (withheld > 0) {
-            const notice = try alloc.print("{s}[context] {d} skill identities withheld because they cannot be safely represented to the model.\n", .{
-                section.notice orelse "", withheld,
-            });
-            if (section.notice) |previous| alloc.free(previous);
-            section.notice = notice;
-        }
-    }
-    return attachCatalogDiagnostics(alloc, section, diagnostics) catch |err| {
+    section = attachCatalogDiagnostics(alloc, section, diagnostics) catch |err| {
         if (err == error.WriteFailed) return error.OutOfMemory;
         return err;
     };
+    errdefer section.deinit(alloc);
+    if (withheld > 0) {
+        const notice = try alloc.print("[context] {d} skill identities withheld because they cannot be safely represented to the model.\n{s}", .{
+            withheld, section.diagnostic_notice orelse "",
+        });
+        if (section.diagnostic_notice) |previous| alloc.free(previous);
+        section.diagnostic_notice = notice;
+    }
+    return section;
+}
+
+test "withheld skill identities are diagnostics, not catalog limit notices" {
+    const alloc = std.testing.allocator;
+    const skills = [_]Skill{.{ .name = "unsafe\xff", .description = "test", .path = "/skills/test", .source = .workspace_agents }};
+    var section = try buildSkillPrompt(alloc, &skills, &.{}, .{}, null, null);
+    defer section.deinit(alloc);
+    try std.testing.expect(section.notice == null);
+    try std.testing.expect(std.mem.find(u8, section.diagnostic_notice.?, "skill identities withheld") != null);
 }
 
 /// How much the skill list may take, in bytes (characters when the window is

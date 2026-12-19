@@ -448,6 +448,7 @@ pub const ServerState = struct {
     permission_rules: types.PermissionRuleSet = .{},
     agent_step_limit: usize = 0,
     context_limits: config_runtime.context_limits.Values = .{},
+    context_limit_notices: bool = true,
     /// The built-in tools offered through toolbox, fixed for the server.
     toolbox_behind: config_runtime.tool_placement.Behind = config_runtime.tool_placement.behindToolbox(.{}, &.{}),
     /// The turn settings startup resolved, owning its lists; each new
@@ -4472,6 +4473,7 @@ fn handleInitialize(state: *ServerState, alloc: Allocator, msg: *jsonrpc.Message
     state.permission_rules = startup.takePermissionRules();
     state.agent_step_limit = startup.agent_step_limit;
     state.context_limits = startup.context_limits;
+    state.context_limit_notices = startup.context_limit_notices;
     state.context_limits.applyCommandLine(state.cfg.context_limit_overrides);
     state.toolbox_behind = config_runtime.tool_placement.behindToolbox(startup.tool_placement, state.cfg.tool_placement_overrides);
     const turn_settings = try AgentTurnSettings.fromStartup(&startup).clone(state.alloc);

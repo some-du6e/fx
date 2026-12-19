@@ -68,6 +68,7 @@ pub const Settings = struct {
     /// compaction starts. Profile-only.
     auto_compact_percent: ?u8 = null,
     context_limits: context_limits.Overrides = .{},
+    context_limit_notices: ?bool = null,
     /// Where built-in tools are offered, by tool. Profile-only.
     tool_placement: tool_placement.Overrides = .{},
     /// Personal key shortcuts, heap-owned and freed in deinit. Profile-only;
@@ -1464,6 +1465,7 @@ fn hasLegacyWorkspacePreferences(root: std.json.Value) bool {
             "fast_mode_model_bound",
             "slash_menu_categories",
             "collapse_tool_calls",
+            "context_limit_notices",
         }) |key| {
             if (workspace.contains(key)) return true;
         }
@@ -2530,6 +2532,11 @@ fn parseProfileOnlyFields(
         settings.context_limits = try context_limits.parseJsonObject(context_limits_value);
     }
 
+    if (root.object.get("context_limit_notices")) |value| {
+        if (value != .bool) return error.InvalidContextLimitNoticesType;
+        settings.context_limit_notices = value.bool;
+    }
+
     if (root.object.get("tool_placement")) |tool_placement_value| {
         settings.tool_placement = try tool_placement.parseJsonObject(tool_placement_value);
     }
@@ -2906,6 +2913,7 @@ fn mergeSettings(target: *Settings, incoming: *Settings, alloc: Allocator) !void
     if (incoming.max_tool_result_bytes) |value| target.max_tool_result_bytes = value;
     if (incoming.auto_compact_percent) |value| target.auto_compact_percent = value;
     target.context_limits.merge(incoming.context_limits);
+    if (incoming.context_limit_notices) |value| target.context_limit_notices = value;
     target.tool_placement.merge(incoming.tool_placement);
     if (incoming.shortcuts) |value| {
         if (target.shortcuts) |old| alloc.destroy(old);
@@ -3767,6 +3775,23 @@ test "late reserved custom connection keeps loading sibling connections with a w
         ) != null);
     }
     try std.testing.expect(found);
+}
+
+test "context limit notices default on and a lower layer can turn them off" {
+    var first = try parseSettingsJson(std.testing.allocator, "{}");
+    defer first.deinit(std.testing.allocator);
+    try std.testing.expect(first.context_limit_notices == null);
+
+    first = try parseSettingsJson(std.testing.allocator, "{\"context_limit_notices\":true}");
+    try std.testing.expect(first.context_limit_notices.?);
+    var second = try parseSettingsJson(std.testing.allocator, "{\"context_limit_notices\":false}");
+    defer second.deinit(std.testing.allocator);
+    try mergeSettings(&first, &second, std.testing.allocator);
+    try std.testing.expect(!first.context_limit_notices.?);
+    try std.testing.expectError(
+        error.InvalidContextLimitNoticesType,
+        parseSettingsJson(std.testing.allocator, "{\"context_limit_notices\":\"off\"}"),
+    );
 }
 
 test "collapse tool calls parses merges and rejects invalid types" {

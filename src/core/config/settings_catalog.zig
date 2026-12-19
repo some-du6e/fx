@@ -31,6 +31,7 @@ pub const SettingId = enum {
     statusline_workspace,
     slash_menu_categories,
     collapse_tool_calls,
+    context_limit_notices,
     message_background,
     session_titles,
     model,
@@ -67,6 +68,7 @@ pub const Snapshot = struct {
     statusline_workspace: bool = false,
     slash_menu_categories: bool = true,
     collapse_tool_calls: bool = false,
+    context_limit_notices: bool = true,
     message_background: bool = false,
     session_titles: bool = true,
     prompt_history: bool = true,
@@ -85,6 +87,7 @@ pub const Snapshot = struct {
             .statusline_workspace => onOff(self.statusline_workspace),
             .slash_menu_categories => onOff(self.slash_menu_categories),
             .collapse_tool_calls => onOff(self.collapse_tool_calls),
+            .context_limit_notices => onOff(self.context_limit_notices),
             .message_background => onOff(self.message_background),
             .session_titles => onOff(self.session_titles),
             .prompt_history => onOff(self.prompt_history),
@@ -340,6 +343,7 @@ const specs_src = [_]Spec{
     .{ .id = .statusline_workspace, .category = .interface, .label = "Status line workspace", .description = "Show the workspace path and Git branch in the status line" },
     .{ .id = .slash_menu_categories, .category = .interface, .label = "Slash menu categories", .description = "Show categories and skill sources in slash-command results" },
     .{ .id = .collapse_tool_calls, .category = .interface, .label = "Collapse tool calls", .description = "Show only a summary for each group of tool calls" },
+    .{ .id = .context_limit_notices, .category = .interface, .label = "Context limit notices", .description = "Show when context limits shorten skill descriptions or omit skills from the catalog" },
     .{ .id = .message_background, .category = .interface, .label = "Message background", .description = "Fill the background behind your sent messages" },
     .{ .id = .model, .category = .agent, .label = "Model", .description = "Choose the model used for new turns" },
     .{ .id = .effort, .category = .agent, .label = "Reasoning effort", .description = "Control how much reasoning the model applies" },
@@ -431,6 +435,7 @@ fn staticOptionsFor(id: SettingId) []const u8 {
         .statusline_workspace,
         .slash_menu_categories,
         .collapse_tool_calls,
+        .context_limit_notices,
         .message_background,
         .session_titles,
         .prompt_history,
@@ -487,8 +492,8 @@ test "settings catalog projects grouped searchable preferences" {
         .sound_level = "on",
     };
 
-    try std.testing.expectEqual(@as(usize, 15), filteredCount(snapshot, .all, ""));
-    try std.testing.expectEqual(@as(usize, 6), filteredCount(snapshot, .interface, ""));
+    try std.testing.expectEqual(@as(usize, 16), filteredCount(snapshot, .all, ""));
+    try std.testing.expectEqual(@as(usize, 7), filteredCount(snapshot, .interface, ""));
     try std.testing.expectEqual(@as(usize, 6), filteredCount(snapshot, .agent, ""));
     try std.testing.expectEqual(@as(usize, 1), filteredCount(snapshot, .notifications, ""));
     try std.testing.expectEqual(@as(usize, 2), filteredCount(snapshot, .advanced, ""));
@@ -551,6 +556,18 @@ test "settings catalog exposes collapse tool calls as an interface toggle" {
     const collapse = changeAt(&expanded, .collapse_tool_calls, 1).?;
     try std.testing.expectEqual(SettingId.collapse_tool_calls, collapse.setting);
     try std.testing.expectEqualStrings("on", collapse.value);
+}
+
+test "context limit notices can be turned off without changing context limits" {
+    const defaults: Snapshot = .{};
+    const item = itemAt(defaults, .interface, "context limit notices", 0).?;
+    try std.testing.expectEqual(SettingId.context_limit_notices, item.id);
+    try std.testing.expectEqualStrings("on", item.value);
+
+    const change = changeAt(&defaults, .context_limit_notices, 0).?;
+    try std.testing.expectEqualStrings("off", change.value);
+    const enabled: Snapshot = .{ .context_limit_notices = false };
+    try std.testing.expectEqualStrings("off", itemAt(enabled, .all, "context limit notices", 0).?.value);
 }
 
 test "settings catalog exposes message background as an interface toggle that starts off" {

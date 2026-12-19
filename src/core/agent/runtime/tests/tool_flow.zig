@@ -12706,6 +12706,24 @@ test "pushContextNotice drops only the line breaks that end a notice, with or wi
     }
 }
 
+test "context_limit_notices off hides context-limit notices and no others" {
+    const alloc = std.testing.allocator;
+    var hooks = FakeAgentRuntimeDeps.init(alloc);
+    defer hooks.deinit();
+    var deps = hooks.deps();
+    deps.context_limit_notices = false;
+
+    const text = "[context] skill descriptions shortened: 9; source=compiled default";
+    try deps.pushSkillCatalogNotice(text);
+    try deps.pushHookNotice(.neutral, "A hook notice");
+    try std.testing.expectEqual(@as(usize, 0), hooks.context_notices.items.len);
+    try std.testing.expectEqual(@as(usize, 1), hooks.system_notices.items.len);
+
+    deps.context_limit_notices = true;
+    try deps.pushSkillCatalogNotice(text);
+    try std.testing.expectEqual(@as(usize, 1), hooks.context_notices.items.len);
+}
+
 test "a turn with no user hooks never looks up a child's live permission mode" {
     const alloc = std.testing.allocator;
     const calls = [_]ToolCall{toolCall("live_mode_1", "read_file", "{\"path\":\"first\"}")};
