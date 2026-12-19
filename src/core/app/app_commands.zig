@@ -2630,7 +2630,7 @@ pub fn settingsCatalogSnapshotFrom(app: anytype, screen_capabilities: ?model_cap
     if (comptime @hasField(App, "shell") and @hasField(@TypeOf(app.shell), "collapse_tool_calls")) {
         snapshot.collapse_tool_calls = app.shell.collapse_tool_calls;
     }
-    if (comptime @hasField(App, "context_limit_notices")) snapshot.context_limit_notices = app.context_limit_notices;
+    if (comptime @hasField(App, "context_limit_notices")) snapshot.context_limit_notices = app.context_limit_notices.load(.monotonic);
     snapshot.message_background = ui_render.messageBackgroundEnabled();
     if (comptime @hasField(App, "statusline_context")) snapshot.statusline_context = app.statusline_context;
     if (comptime @hasField(App, "statusline_session")) snapshot.statusline_session = app.statusline_session;
@@ -2714,7 +2714,7 @@ pub fn applySettingsCatalogChange(app: anytype, change: settings_catalog.Change)
         },
         .context_limit_notices => {
             const enabled = parseOnOff(change.value) orelse return error.InvalidSettingsCatalogValue;
-            if (enabled != app.context_limit_notices and try holdOnOffSetting(app, change.setting, enabled)) return;
+            if (enabled != app.context_limit_notices.load(.monotonic) and try holdOnOffSetting(app, change.setting, enabled)) return;
             try applyContextLimitNoticesNow(app, enabled);
         },
         .message_background => {
@@ -2793,8 +2793,7 @@ fn applyCollapseToolCallsNow(app: anytype, enabled: bool) !void {
 }
 
 fn applyContextLimitNoticesNow(app: anytype, enabled: bool) !void {
-    const runtime_changed = enabled != app.context_limit_notices;
-    if (runtime_changed) app.context_limit_notices = enabled;
+    const runtime_changed = enabled != app.context_limit_notices.swap(enabled, .monotonic);
     try persistUserPreferences(app, "context limit notices", .{ .context_limit_notices = enabled }, runtime_changed);
 }
 

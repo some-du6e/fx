@@ -453,7 +453,7 @@ pub fn Bindings(comptime App: type) type {
                 .push_system_notice = agentPushSystemNotice,
                 .push_hook_notice = agentPushHookNotice,
                 .push_interactive_notice = agentPushInteractiveNotice,
-                .context_limit_notices = appOf(agent).context_limit_notices,
+                .context_limit_notices = appOf(agent).context_limit_notices.load(.monotonic),
                 .push_context_notice = agentPushContextNotice,
                 .push_session_notice = agentPushSessionNotice,
                 .push_route_recovery_status = agentPushRouteRecoveryStatus,
@@ -2331,6 +2331,7 @@ test "a custom connection's auth-failure label names its mod, or settings.json, 
 }
 
 const FakeApp = struct {
+    context_limit_notices: std.atomic.Value(bool) = .init(true),
     alloc: std.mem.Allocator,
     input_runtime: core_input_runtime.Runtime = .{},
     selected_model: std.ArrayList(u8) = .empty,
@@ -3708,6 +3709,7 @@ test "eb03: buildWorkerDeps wires withdraw_accepted_input only when v2 session i
     const model_provider = @import("../config/model_provider.zig");
 
     const CallbackSessionApp = struct {
+        context_limit_notices: std.atomic.Value(bool) = .init(true),
         alloc: Allocator,
         main_agent: agents.Agent = .{},
         shell: FakeShell = .{},

@@ -455,7 +455,7 @@ test "settings menu values follow the widest matching setting label" {
 
     var short = try composeSettingsMenuRow(alloc, projection, 3, 100, rows);
     defer short.deinit(alloc);
-    var long = try composeSettingsMenuRow(alloc, projection, 8, 100, rows);
+    var long = try composeSettingsMenuRow(alloc, projection, 9, 100, rows);
     defer long.deinit(alloc);
 
     const short_start = std.mem.find(u8, short.items, "off") orelse
@@ -560,7 +560,7 @@ test "the settings Model row draws the active model's escape bytes as text" {
     var snapshot = test_snapshot;
     snapshot.model = "acme/\x1b[31mred\x1b]0;owned\x07";
     // Model, collapsed, so its row draws the active value.
-    const projection: render_input.SettingsMenuProjection = .{ .active = true, .selected_index = 6, .snapshot = snapshot };
+    const projection: render_input.SettingsMenuProjection = .{ .active = true, .selected_index = 7, .snapshot = snapshot };
     const rows = menuRowCount(projection, 100, 8);
     var found_model = false;
     var row_index: u16 = 0;
@@ -607,7 +607,7 @@ test "settings menu renders category tabs and a flat full list through the VT" {
         .active = true,
         .snapshot = test_snapshot,
     };
-    const row_budget: u16 = 17;
+    const row_budget: u16 = 18;
     const rows = menuRowCount(projection, width, row_budget);
     try std.testing.expectEqual(row_budget, rows);
 
@@ -626,7 +626,7 @@ test "settings menu renders category tabs and a flat full list through the VT" {
     var text: std.ArrayList(u8) = .empty;
     defer text.deinit(alloc);
     try grid.rowTextTrimmed(1, &text);
-    try std.testing.expect(std.mem.find(u8, text.items, "Settings 15") != null);
+    try std.testing.expect(std.mem.find(u8, text.items, "Settings 16") != null);
     try std.testing.expect(std.mem.find(u8, text.items, "[All]") != null);
     try std.testing.expect(std.mem.find(u8, text.items, "Interface") != null);
     text.clearRetainingCapacity();
@@ -635,13 +635,16 @@ test "settings menu renders category tabs and a flat full list through the VT" {
     try std.testing.expect(std.mem.find(u8, text.items, "Interface") == null);
     text.clearRetainingCapacity();
     try grid.rowTextTrimmed(8, &text);
+    try std.testing.expect(std.mem.find(u8, text.items, "Context limit notices") != null);
+    text.clearRetainingCapacity();
+    try grid.rowTextTrimmed(9, &text);
     try std.testing.expect(std.mem.find(u8, text.items, "Message background") != null);
     try std.testing.expect(std.mem.find(u8, text.items, "off") != null);
     text.clearRetainingCapacity();
-    try grid.rowTextTrimmed(16, &text);
+    try grid.rowTextTrimmed(17, &text);
     try std.testing.expect(std.mem.find(u8, text.items, "Prompt history") != null);
     text.clearRetainingCapacity();
-    try grid.rowTextTrimmed(17, &text);
+    try grid.rowTextTrimmed(18, &text);
     try std.testing.expect(std.mem.find(u8, text.items, "Rex session names") != null);
 }
 

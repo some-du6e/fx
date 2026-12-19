@@ -2612,6 +2612,7 @@ const ProjectionBarrier = struct {
 };
 
 const FakeApp = struct {
+    context_limit_notices: std.atomic.Value(bool) = .init(true),
     alloc: Allocator,
     agent_stream_provider: agent_stream_provider.Provider = agent_stream_provider.unavailable_provider,
     workspace_root: []const u8 = "/tmp/workspace",

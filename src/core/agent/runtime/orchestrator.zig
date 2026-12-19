@@ -8656,7 +8656,7 @@ fn toolboxMenu(
     if (decided.shortened) {
         var notice: std.Io.Writer.Allocating = .init(arena);
         skill_runtime.writeListShortened(&notice.writer, config.context_limits, context_window) catch return error.OutOfMemory;
-        try deps.pushContextNotice(notice.written());
+        try deps.pushSkillCatalogNotice(notice.written());
     }
     if (!kept) finalization.saved_toolbox_menu = .{ .text = try arena.dupe(u8, decided.menu), .entries_hash = agent.toolbox_menu.entries_hash };
     if (decided.note) |note| {
